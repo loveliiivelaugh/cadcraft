@@ -3,10 +3,10 @@
     "version": 1,
     "app": {
         "slug": "cadcraft",
-        "name": "CadCraft",
+        "name": "Anakin Studio",
         "layer": "red",
         "role": "2D drafting & 3D modeling",
-        "tagline": "The drafting table you already know how to use.",
+        "tagline": "2D DWG/DXF drafting & 3D solid modeling on ProjectAnakin.",
         "short": "Command-line drafting with layers, blocks, dimensions and layouts that plot, plus a 3D tab for solids. Opens and saves DWG and DXF."
     },
     "others": {
