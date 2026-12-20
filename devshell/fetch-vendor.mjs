@@ -40,19 +40,28 @@ export async function fetchVendor({ only = null, quiet = false, oracles = false 
       while (i < queue.length) {
         const [rel, size, hash] = queue[i++];
         const url = `${origin}/assets/vendor/${lib}/${v.version}/${rel.split('/').map(encodeURIComponent).join('/')}`;
-        try {
-          const r = await fetch(url);
-          if (!r.ok) throw new Error('HTTP ' + r.status);
-          const buf = Buffer.from(await r.arrayBuffer());
-          if (buf.length !== size || sha(buf) !== hash) throw new Error('checksum mismatch');
-          const f = path.join(VENDOR, lib, v.version, rel);
-          fs.mkdirSync(path.dirname(f), { recursive: true });
-          fs.writeFileSync(f + '.part', buf); fs.renameSync(f + '.part', f);
-          fetched++;
-        } catch (e) { failed.push(`${lib}/${v.version}/${rel}: ${e.message}`); }
+        let lastErr = null;
+        for (let attempt = 1; attempt <= 4; attempt++) {
+          try {
+            const r = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            const buf = Buffer.from(await r.arrayBuffer());
+            if (buf.length !== size || sha(buf) !== hash) throw new Error('checksum mismatch');
+            const f = path.join(VENDOR, lib, v.version, rel);
+            fs.mkdirSync(path.dirname(f), { recursive: true });
+            fs.writeFileSync(f + '.part', buf); fs.renameSync(f + '.part', f);
+            fetched++;
+            lastErr = null;
+            break;
+          } catch (e) {
+            lastErr = e;
+            if (attempt < 4) await new Promise((res) => setTimeout(res, attempt * 1500));
+          }
+        }
+        if (lastErr) failed.push(`${lib}/${v.version}/${rel}: ${lastErr.message}`);
       }
     };
-    await Promise.all(Array.from({ length: 6 }, worker));
+    await Promise.all(Array.from({ length: 2 }, worker));
   }
   return { fetched, kept, failed };
 }

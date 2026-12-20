@@ -46,6 +46,7 @@ jobs:
       - name: Build static browser edition
         env:
           VER: ${{ inputs.release_version || '0.15.1' }}
+          NODE_OPTIONS: "--dns-result-order=ipv4first"
         run: |
           node devshell/edition.mjs --version "$VER"
           ED="dist/cadcraft-browser-edition-v${VER}"
