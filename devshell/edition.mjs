@@ -146,12 +146,16 @@ copyTree(path.join(SITE, 'assets/lang/shell'), path.join(ed, 'assets/lang/shell'
 // 3. Libraries, each in assets/vendor/<lib>/<version>/ with LICENSE + SOURCE.txt.
 const libs = {};
 {
-  let text = fs.readFileSync(path.join(SRC, 'manifest.json'), 'latin1');
-  for (const f of walk(SRC)) if (/\.(m?js|inc|json)$/.test(path.basename(f))) text += fs.readFileSync(f, 'latin1');
-  for (const m of text.matchAll(/\/assets\/vendor\/([a-z0-9._-]+)\/([a-z0-9._-]+)\//g)) {
-    if (m[1] === 'bootstrap-icons') continue;
-    libs[m[1]] = m[2] === 'current' ? (dev.vendor?.[m[1]] || vendorList.libs?.[m[1]]?.version) : m[2];
-    if (!libs[m[1]]) die(`no version for library ${m[1]} in devshell/app.json`);
+  const scanVendorRefs = (chunk) => {
+    for (const m of chunk.matchAll(/\/assets\/vendor\/([a-z0-9._-]+)\/([a-z0-9._-]+)\//g)) {
+      if (m[1] === 'bootstrap-icons') continue;
+      libs[m[1]] = m[2] === 'current' ? (dev.vendor?.[m[1]] || vendorList.libs?.[m[1]]?.version) : m[2];
+      if (!libs[m[1]]) die(`no version for library ${m[1]} in devshell/app.json`);
+    }
+  };
+  scanVendorRefs(fs.readFileSync(path.join(SRC, 'manifest.json'), 'latin1'));
+  for (const f of walk(SRC)) {
+    if (/\.(m?js|inc|json)$/.test(path.basename(f))) scanVendorRefs(fs.readFileSync(f, 'latin1'));
   }
   const sorted = Object.keys(libs).sort();                 // ksort, as edition.php; the shell libraries follow
   for (const k of sorted) { const v = libs[k]; delete libs[k]; libs[k] = v; }
